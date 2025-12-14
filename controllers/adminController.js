@@ -1,6 +1,8 @@
 const AdminService = require("../services/adminService");
 const AdminModel = require("../models/adminModel");
 const crypto = require("crypto");
+const bcrypt = require('bcryptjs');
+const nodemailer = require('nodemailer');
 exports.registerAdmin = async(req,res,next)=>{
     try{
         const {name,email,password,confirmPassword} = req.body;
@@ -23,11 +25,11 @@ exports.loginAdmin = async (req, res, next) => {
 };
 exports.logoutAdmin =async(req,res,next)=>{
     try{
-        const authHeader = req.header('Authorizarion');
-        if (!authHeader || !authHeader.startsWith('Bearer ')) {
-            return res.status(401).json({ success: false, error: 'Authorization header missing or malformed' });
-        }
-     const token = authHeader.split(' ')[1].trim(); 
+    const authHeader = req.header('Authorization');
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ success: false, error: 'Authorization header missing or malformed' });
+    }
+    const token = authHeader.split(' ')[1].trim(); 
 
 
         const result = await AdminService.logoutAdmin(token);
@@ -57,12 +59,10 @@ exports.validateResetCode = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Invalid reset code' });
         }
 
-        // Check if the reset code has expired
+        // Check if the reset code wfee
         if (admin.resetCodeExpiration < Date.now()) {
             return res.status(400).json({ success: false, message: 'Reset code has expired' });
         }
-
-        // If reset code is valid
         return res.status(200).json({ success: true, message: 'Valid reset code' });
     } catch (error) {
         res.status(500).json(
@@ -77,9 +77,9 @@ exports.forgotPassword = async (req, res) => {
             return res.status(404).json({ success: false, message: "User with this email not found" });
         }
 
-        const resetCode = Math.floor(100000 + Math.random() * 900000).toString(); // Random 6-digit code
+        const resetCode = Math.floor(100000 + Math.random() * 900000).toString(); // Random code
         admin.resetCode  = resetCode;
-        admin.resetCodeExpiration = Date.now() + 10 * 60 * 1000; // 10 min expiration
+        admin.resetCodeExpiration = Date.now() + 10 * 60 * 1000; // expire 10min
 
         await admin.save({ validateBeforeSave: false });
 
@@ -198,13 +198,9 @@ exports.passwordReset = async (req, res) => {
         const admin = await AdminModel.findOne({
             email
         });
-
-
         if (!admin) {
             return res.status(400).json({ success: false, message: 'Invalid or expired code' });
         }
-
-        
         const salt = await bcrypt.genSalt(10);
         admin.password = await bcrypt.hash(newPassword, salt);
 

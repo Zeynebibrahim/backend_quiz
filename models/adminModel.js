@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const db = require('../config/database');
 const bcrypt = require('bcryptjs');
 
 const AdminSchema = new mongoose.Schema({
@@ -17,5 +18,5 @@ const AdminSchema = new mongoose.Schema({
     },
     resetCode: String,
 });
-const AdminModel = mongoose.model('Admin', AdminSchema);
+const AdminModel = db.model ? db.model('Admin', AdminSchema) : mongoose.model('Admin', AdminSchema);
 module.exports = AdminModel;
